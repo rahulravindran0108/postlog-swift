@@ -19,142 +19,61 @@ A lightweight analytics library for SwiftUI applications that sends events to th
 
 ## Installation
 
-### Swift Package Manager
-
-Add the following dependency to your `Package.swift` file:
+Add the package in Xcode with File > Add Package Dependencies, or in `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/yourusername/PostlogAnalytics.git", from: "1.0.0")
+.package(url: "https://github.com/rahulravindran0108/postlog-swift.git", from: "0.1.0")
 ```
-
-Or add it directly in Xcode:
-
-1. File > Swift Packages > Add Package Dependency
-2. Enter the repository URL: `https://github.com/yourusername/PostlogAnalytics.git`
-3. Follow the prompts to add the package
 
 ## Usage
 
-### Initialization
-
-Initialize PostlogAnalytics with your API token at application startup:
+Initialize with your API key when the app starts:
 
 ```swift
 import PostlogAnalytics
 
-@main
-struct MyApp: App {
-    init() {
-        PostlogAnalytics.shared.initialize(token: "YOUR_API_TOKEN")
-    }
-    
-    var body: some Scene {
-        WindowGroup {
-            ContentView()
-        }
-    }
-}
+PostlogAnalytics.shared.initialize(token: "YOUR_API_KEY")
 ```
 
-### User Identification
-
-Identify a user with custom properties:
+Identify a user before their events. Values must be text, numbers or true/false:
 
 ```swift
-Task {
-    do {
-        try await PostlogAnalytics.shared.identify(
-            userId: "user123",
-            project: "household",
-            properties: [
-                "username": "johndoe",
-                "plan": "pro",
-                "age": 30,
-                "isPremium": true
-            ]
-        ).value
-        
-        print("User identified successfully")
-    } catch {
-        print("Failed to identify user: \(error)")
-    }
-}
+PostlogAnalytics.shared.identify(userId: "user123", project: "household", properties: ["plan": "pro"])
 ```
 
-### Event Tracking
-
-Track events with custom metadata:
+Track events:
 
 ```swift
-Task {
-    do {
-        try await PostlogAnalytics.shared.track(
-            name: "purchase_completed",
-            channel: "transactions",
-            project: "household",
-            userId: "user123",
-            icon: "💰",
-            description: "User completed a purchase",
-            tags: [
-                "product": "premium_subscription",
-                "price": 9.99,
-                "quantity": 1,
-                "currency": "USD"
-            ]
-        ).value
-        
-        print("Event tracked successfully")
-    } catch {
-        print("Failed to track event: \(error)")
-    }
-}
+PostlogAnalytics.shared.track(
+    name: "purchase_completed",
+    channel: "transactions",
+    project: "household",
+    userId: "user123",
+    tags: ["price": 9.99]
+)
 ```
 
-## Error Handling
+## Delivery
 
-PostlogAnalytics provides detailed error information:
+Requests are saved on the device and sent one at a time, in order. One that fails because
+of the network or the server is tried again, also on later launches, for up to 7 days and
+200 requests. Each event carries an ID, so a repeat is saved once. A request the API refuses
+(a 4xx answer) is dropped. A completion handler, if you pass one, reports the first attempt.
+
+## Experiments
+
+Load them at launch and after sign-in. The call waits 2 seconds at most, then the last
+saved answer (or your defaults) stays in place:
 
 ```swift
-do {
-    try await PostlogAnalytics.shared.track(...)
-} catch PostlogError.notInitialized {
-    print("Please initialize PostlogAnalytics with a token first")
-} catch PostlogError.invalidProperties {
-    print("The properties contain invalid value types")
-} catch PostlogError.requestFailed(let statusCode) {
-    print("Request failed with status code: \(statusCode)")
-} catch {
-    print("An unknown error occurred: \(error)")
-}
+await PostlogAnalytics.shared.loadExperiments(userId: "user123", project: "household")
+
+let steps = PostlogAnalytics.shared.config("short_onboarding")?["steps"] as? Int ?? 5
+let variant = PostlogAnalytics.shared.variant("short_onboarding") // "control", "short" or nil
 ```
 
-## Advanced Usage
-
-### Handling Network Connectivity
-
-For offline-first applications, you can implement a queue to store events when offline:
-
-```swift
-// Check connectivity before sending events
-if NetworkMonitor.shared.isConnected {
-    // Send event
-} else {
-    // Save event to local storage
-    EventQueue.shared.enqueue(event)
-}
-```
-
-### Batch Processing
-
-For high-volume applications, you might want to batch events:
-
-```swift
-// Collect events
-EventBatcher.shared.add(event)
-
-// Send batched events periodically
-EventBatcher.shared.sendBatchIfNeeded()
-```
+Call `clearExperiments()` at sign-out. Configs can be read by anyone with your API key, so
+keep secrets out of them.
 
 ## License
 

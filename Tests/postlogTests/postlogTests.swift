@@ -35,7 +35,7 @@ final class PostlogAnalyticsTests: XCTestCase {
         // Configure the mock response
         MockURLProtocol.requestHandler = { request in
             // Verify the request URL
-            XCTAssertEqual(request.url?.absoluteString, "https://api.postlog.app/v1/identify")
+            XCTAssertEqual(request.url?.absoluteString, "https://api.postlog.app/v1/user/identify")
             
             // Verify the request method
             XCTAssertEqual(request.httpMethod, "POST")
@@ -173,7 +173,8 @@ final class PostlogAnalyticsTests: XCTestCase {
             if let body = body {
                 do {
                     let json = try JSONSerialization.jsonObject(with: body) as? [String: Any]
-                    XCTAssertEqual(json?["event"] as? String, "test_event")
+                    XCTAssertEqual(json?["name"] as? String, "test_event")
+                    XCTAssertNotNil(UUID(uuidString: json?["event_id"] as? String ?? ""))
                     XCTAssertEqual(json?["channel"] as? String, "test_channel")
                     XCTAssertEqual(json?["project"] as? String, "test_project")
                     XCTAssertEqual(json?["user_id"] as? String, "test_user")
